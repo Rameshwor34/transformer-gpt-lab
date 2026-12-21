@@ -80,7 +80,7 @@ def main() -> None:
     runs = plan_runs(Path(a.sweep), a.overrides)
     out_dir = Path(load_config(runs[0]["base"], a.overrides).out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "plan.json").write_text(json.dumps(runs, indent=2))
+    (out_dir / f"plan-{Path(a.sweep).stem}.json").write_text(json.dumps(runs, indent=2))
     print(f"{len(runs)} runs planned -> {out_dir}")
     if a.dry_run:
         for r in runs:

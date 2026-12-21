@@ -1,0 +1,27 @@
+{
+  "name": "n_head-16__s1339",
+  "task": "gpt",
+  "diverged": false,
+  "params": {
+    "total": 5310720,
+    "non_embedding": 3148032
+  },
+  "steps": 400,
+  "tokens_seen": 3276800,
+  "train_time_s": 766.9055829048157,
+  "tok_per_s": 4272.755438274987,
+  "final_val": {
+    "loss": 5.212739116389577,
+    "ppl": 183.59626161216542,
+    "accuracy": 0.15341717479674796,
+    "scored_tokens": 157440,
+    "bits_per_byte": 2.0288441722814063
+  },
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.16.0+cu132",
+    "python": "3.13.18",
+    "cpu": "x86_64",
+    "threads": 2
+  }
+}

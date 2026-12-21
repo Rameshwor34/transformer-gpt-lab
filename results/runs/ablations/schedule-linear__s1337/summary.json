@@ -1,0 +1,27 @@
+{
+  "name": "schedule-linear__s1337",
+  "task": "gpt",
+  "diverged": false,
+  "params": {
+    "total": 5310720,
+    "non_embedding": 3148032
+  },
+  "steps": 400,
+  "tokens_seen": 3276800,
+  "train_time_s": 569.5128424167633,
+  "tok_per_s": 5753.689391962953,
+  "final_val": {
+    "loss": 5.18888335809475,
+    "ppl": 179.26826267201446,
+    "accuracy": 0.1549733231707317,
+    "scored_tokens": 157440,
+    "bits_per_byte": 2.0195593001419896
+  },
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.16.0+cu132",
+    "python": "3.13.18",
+    "cpu": "x86_64",
+    "threads": 2
+  }
+}

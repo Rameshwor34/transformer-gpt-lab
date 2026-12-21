@@ -1,0 +1,27 @@
+{
+  "name": "schedule-constant_warmup__s1339",
+  "task": "gpt",
+  "diverged": false,
+  "params": {
+    "total": 5310720,
+    "non_embedding": 3148032
+  },
+  "steps": 400,
+  "tokens_seen": 3276800,
+  "train_time_s": 584.943562746048,
+  "tok_per_s": 5601.9079594908135,
+  "final_val": {
+    "loss": 5.048907867679751,
+    "ppl": 155.8521603245118,
+    "accuracy": 0.16843877032520324,
+    "scored_tokens": 157440,
+    "bits_per_byte": 1.9650796011488434
+  },
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.16.0+cu132",
+    "python": "3.13.18",
+    "cpu": "x86_64",
+    "threads": 2
+  }
+}

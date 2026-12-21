@@ -1,0 +1,27 @@
+{
+  "name": "init-xavier__s1337",
+  "task": "gpt",
+  "diverged": false,
+  "params": {
+    "total": 5310720,
+    "non_embedding": 3148032
+  },
+  "steps": 400,
+  "tokens_seen": 3276800,
+  "train_time_s": 543.1876358985901,
+  "tok_per_s": 6032.537899319489,
+  "final_val": {
+    "loss": 5.467187977612503,
+    "ppl": 236.79338735823882,
+    "accuracy": 0.13606453252032522,
+    "scored_tokens": 157440,
+    "bits_per_byte": 2.127877919743015
+  },
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.16.0+cu132",
+    "python": "3.13.18",
+    "cpu": "x86_64",
+    "threads": 2
+  }
+}

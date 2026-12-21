@@ -1,0 +1,85 @@
+{
+  "task": "gpt",
+  "name": "schedule-linear__s1339",
+  "data_dir": "data/gutenberg",
+  "out_dir": "runs/ablations",
+  "model": {
+    "vocab_size": 8192,
+    "block_size": 256,
+    "n_layer": 4,
+    "n_head": 4,
+    "n_embd": 256,
+    "dropout": 0.0,
+    "attn_dropout": 0.0,
+    "bias": false,
+    "pos_emb": "learned",
+    "init": "gpt2",
+    "init_std": 0.02,
+    "attn_impl": "sdpa",
+    "tie_weights": true
+  },
+  "train": {
+    "batch_size": 32,
+    "grad_accum": 1,
+    "max_steps": 400,
+    "lr": 0.001,
+    "min_lr_ratio": 0.1,
+    "schedule": "linear",
+    "warmup_steps": 40,
+    "decay_fraction": 0.2,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "eval_interval": 25,
+    "eval_batches": 10,
+    "final_eval_windows": null,
+    "log_interval": 5,
+    "dtype": "bfloat16",
+    "device": "auto",
+    "threads": 2,
+    "seed": 1339,
+    "compile": false,
+    "save_checkpoint": false,
+    "mask_prob": 0.15,
+    "eval_mask_prob": null
+  },
+  "sample_prompts": [],
+  "params": {
+    "total": 5310720,
+    "non_embedding": 3148032
+  },
+  "tokens_per_step": 8192,
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.16.0+cu132",
+    "python": "3.13.18",
+    "cpu": "x86_64",
+    "threads": 2
+  },
+  "data_meta": {
+    "corpus": "gutenberg",
+    "vocab_size": 8192,
+    "sources": {
+      "zip": "https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/gutenberg.zip",
+      "zip_sha256": "2d3c3ab548c653944310f37f536443ec85d0a0ad855fcae217a0c9efdce2d611"
+    },
+    "train": {
+      "documents": 18,
+      "tokens": 2986971,
+      "bytes": 11209617,
+      "tokens_per_byte": 0.2664650362273751
+    },
+    "val": {
+      "documents": 18,
+      "tokens": 157446,
+      "bytes": 583611,
+      "tokens_per_byte": 0.2697790137608784
+    },
+    "timing_s": {
+      "load": 0.06527137756347656,
+      "tokenizer": 4.282702445983887,
+      "encode": 2.6712229251861572
+    }
+  }
+}

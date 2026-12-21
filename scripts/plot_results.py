@@ -107,7 +107,9 @@ def plot_main(run: Path, out: Path, task: str) -> dict:
 
 # --------------------------------------------------------------- ablations
 def load_ablations(abl_dir: Path):
-    plan = json.loads((abl_dir / "plan.json").read_text())
+    plan = []
+    for pf in sorted(abl_dir.glob("plan*.json")):  # one plan per sweep file
+        plan += json.loads(pf.read_text())
     arms = defaultdict(list)  # (group, arm) -> [(seed, rows, summary)]
     for r in plan:
         d = abl_dir / r["name"]
@@ -120,8 +122,21 @@ def load_ablations(abl_dir: Path):
     return plan, arms
 
 
+def welch(a: list[float], b: list[float]) -> dict:
+    """Difference in mean loss vs the baseline arm and Welch's t statistic."""
+    if a == b:
+        return {"delta_vs_baseline": 0.0, "welch_t": float("nan")}
+    if len(a) < 2 or len(b) < 2:
+        return {"delta_vs_baseline": float("nan"), "welch_t": float("nan")}
+    d = float(np.mean(a) - np.mean(b))
+    se = math.sqrt(np.var(a, ddof=1) / len(a) + np.var(b, ddof=1) / len(b))
+    return {"delta_vs_baseline": d, "welch_t": d / se if se > 0 else float("inf")}
+
+
 def arm_label(arm: str) -> str:
-    return arm.replace("n_head-", "heads=").replace("init-", "").replace("schedule-", "")
+    return (
+        arm.replace("n_head-", "heads=").replace("init-", "").replace("schedule-", "").replace("lr-", "lr=")
+    )
 
 
 def group_order(plan: list[dict], group: str) -> list[str]:
@@ -134,10 +149,17 @@ def group_order(plan: list[dict], group: str) -> list[str]:
 
 def plot_ablation_group(group, plan, arms, base_cfg, out: Path) -> list[dict]:
     order = group_order(plan, group)
-    names = {"baseline": {"heads": "n_head-4", "init": "init-gpt2", "schedule": "schedule-cosine"}[group]}
+    base_names = {
+        "heads": "n_head-4",
+        "init": "init-gpt2",
+        "schedule": "schedule-cosine",
+        "peak_lr": "lr-0.001",
+    }
+    names = {"baseline": base_names[group]}
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(11, 4.0), gridspec_kw={"width_ratios": [1.6, 1]})
     table = []
     finals_all = []
+    base_finals = [s["final_val"]["loss"] for _, _, s in arms.get((group, "baseline"), [])]
     for i, arm in enumerate(order):
         runs = arms.get((group, arm), [])
         if not runs:
@@ -168,6 +190,7 @@ def plot_ablation_group(group, plan, arms, base_cfg, out: Path) -> list[dict]:
                 "val_ppl_mean": float(np.mean(np.exp(finals))) if finals else float("nan"),
                 "bpb_mean": float(np.mean(bpb)) if bpb else float("nan"),
                 "tok_per_s": float(np.mean(tps)),
+                **welch(finals, base_finals),
             }
         )
     lo = min(float(np.nanmin([t["val_loss_mean"] for t in table])), 99)
@@ -189,7 +212,7 @@ def plot_ablation_group(group, plan, arms, base_cfg, out: Path) -> list[dict]:
         bx.scatter([j], [ppl.mean()], color=color, s=70, zorder=4, edgecolor="white", linewidth=2)
         bx.text(j + 0.12, ppl.mean(), f"{ppl.mean():.1f}", ha="left", va="center", color=TEXT, fontsize=8)
     bx.set_xticks(range(len(finals_all)), [f[0] for f in finals_all], rotation=30, ha="right")
-    vals = [np.exp(f[1]).mean() for f in finals_all if f[1]]
+    vals = [v for f in finals_all for v in np.exp(f[1])]  # every seed, so no dot is clipped
     spread = max(vals) - min(vals)
     bx.set_ylim(min(vals) - 0.25 * spread - 0.5, max(vals) + 0.25 * spread + 0.5)
     bx.set_xlim(-0.5, len(finals_all) - 0.3)
@@ -231,6 +254,10 @@ def plot_schedules(base_cfg: dict, out: Path) -> None:
     plt.close(fig)
 
 
+def fmt_t(t: float) -> str:
+    return "baseline" if math.isnan(t) else f"{t:+.1f}"
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", default="runs")
@@ -249,12 +276,12 @@ def main() -> None:
             summary[task] = plot_main(d, figs, task)
             copy_run(d, out / "runs" / name)
     abl = runs / a.ablations
-    if (abl / "plan.json").exists():
+    if any(abl.glob("plan*.json")):
         plan, arms = load_ablations(abl)
         base_cfg = json.loads(next(abl.glob("*/config.json")).read_text())
         plot_schedules(base_cfg, figs)
         table = []
-        for g in ("heads", "init", "schedule"):
+        for g in ("heads", "init", "schedule", "peak_lr"):
             if any(k[0] == g for k in arms):
                 table += plot_ablation_group(g, plan, arms, base_cfg, figs)
         summary["ablations"] = table
@@ -262,13 +289,15 @@ def main() -> None:
             if (abl / r["name"] / "summary.json").exists():
                 copy_run(abl / r["name"], out / "runs" / "ablations" / r["name"])
         lines = [
-            "| group | arm | seeds | diverged | val loss (mean ± sd) | val ppl | bits/byte | tok/s |",
-            "|---|---|---|---|---|---|---|---|",
+            "| group | arm | seeds | diverged | val loss (mean ± sd) | Δ vs baseline | Welch t "
+            "| val ppl | bits/byte | tok/s |",
+            "|---|---|---|---|---|---|---|---|---|---|",
         ]
         for t in table:
             lines.append(
                 f"| {t['group']} | {t['arm']} | {t['seeds']} | {t['diverged']} | "
-                f"{t['val_loss_mean']:.4f} ± {t['val_loss_std']:.4f} | {t['val_ppl_mean']:.2f} | "
+                f"{t['val_loss_mean']:.4f} ± {t['val_loss_std']:.4f} | "
+                f"{t['delta_vs_baseline']:+.4f} | {fmt_t(t['welch_t'])} | {t['val_ppl_mean']:.2f} | "
                 f"{t['bpb_mean']:.4f} | {t['tok_per_s']:,.0f} |"
             )
         (out / "ablations.md").write_text("\n".join(lines) + "\n")

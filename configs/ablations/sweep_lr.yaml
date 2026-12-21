@@ -1,0 +1,8 @@
+# Follow-up to the schedule ablation: is cosine's deficit at 400 steps about the shape of the
+# schedule or about the peak learning rate? Cosine with four peak LRs, same baseline otherwise.
+base: base.yaml
+seeds: [1337, 1338, 1339]
+groups:
+  peak_lr:
+    key: train.lr
+    values: [0.0003, 0.001, 0.002, 0.003]

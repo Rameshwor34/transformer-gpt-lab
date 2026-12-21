@@ -1,0 +1,27 @@
+{
+  "name": "schedule-inverse_sqrt__s1338",
+  "task": "gpt",
+  "diverged": false,
+  "params": {
+    "total": 5310720,
+    "non_embedding": 3148032
+  },
+  "steps": 400,
+  "tokens_seen": 3276800,
+  "train_time_s": 546.4349687099457,
+  "tok_per_s": 5996.6879640518855,
+  "final_val": {
+    "loss": 5.250735914028757,
+    "ppl": 190.7065604640926,
+    "accuracy": 0.15285188008130082,
+    "scored_tokens": 157440,
+    "bits_per_byte": 2.043632862015221
+  },
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.16.0+cu132",
+    "python": "3.13.18",
+    "cpu": "x86_64",
+    "threads": 2
+  }
+}

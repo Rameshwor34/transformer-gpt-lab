@@ -1,0 +1,27 @@
+{
+  "name": "schedule-constant__s1339",
+  "task": "gpt",
+  "diverged": false,
+  "params": {
+    "total": 5310720,
+    "non_embedding": 3148032
+  },
+  "steps": 400,
+  "tokens_seen": 3276800,
+  "train_time_s": 574.1663229465485,
+  "tok_per_s": 5707.057117498427,
+  "final_val": {
+    "loss": 5.2207683780329015,
+    "ppl": 185.0763380422564,
+    "accuracy": 0.14729420731707318,
+    "scored_tokens": 157440,
+    "bits_per_byte": 2.031969231934126
+  },
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.16.0+cu132",
+    "python": "3.13.18",
+    "cpu": "x86_64",
+    "threads": 2
+  }
+}

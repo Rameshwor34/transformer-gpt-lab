@@ -1,0 +1,27 @@
+{
+  "name": "schedule-wsd__s1339",
+  "task": "gpt",
+  "diverged": false,
+  "params": {
+    "total": 5310720,
+    "non_embedding": 3148032
+  },
+  "steps": 400,
+  "tokens_seen": 3276800,
+  "train_time_s": 595.1166954040527,
+  "tok_per_s": 5506.146988155368,
+  "final_val": {
+    "loss": 5.032028899154043,
+    "ppl": 153.24361333784105,
+    "accuracy": 0.1709032012195122,
+    "scored_tokens": 157440,
+    "bits_per_byte": 1.9585101572992878
+  },
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.16.0+cu132",
+    "python": "3.13.18",
+    "cpu": "x86_64",
+    "threads": 2
+  }
+}

@@ -14,9 +14,9 @@ the experiments that show how they behave:
 Nothing is imported from Hugging Face `transformers`, `tokenizers` or `tiktoken`: the tokenizer,
 attention, blocks, masking, schedules and training loop are all in `src/tglab/`.
 
-> **Status (21 Dec 2026).** The GPT and first mini-BERT runs below are complete. The 39-run
-> ablation sweep and two longer mini-BERT runs are training on the same CPU machine right now;
-> their tables and figures will be added to this README as they finish. Every number on this page is from an actual run; anything
+> **Status (21 Dec 2026).** The GPT run, the first mini-BERT run and the 39-run ablation sweep
+> below are complete. Two longer mini-BERT runs and a peak-learning-rate follow-up sweep are
+> training on the same CPU machine; their results will be added as they finish. Every number on this page is from an actual run; anything
 > not yet run is labelled as such.
 
 ---
@@ -164,17 +164,79 @@ at 15% masking: one at 15% training masking, one at 40% (Wettig et al. 2023 foun
 
 ### Ablations: heads, initialisation, LR schedule
 
-*Training now.* 13 configurations × 3 seeds = 39 runs of a 5.3M-parameter GPT (4 layers,
-d_model 256) for 400 steps (3.3M tokens, about 1.1 epochs, so the arms are compared before
-over-fitting), one factor changed at a time around the baseline (4 heads, GPT-2 init, cosine):
+13 configurations × 3 seeds = 39 runs of a 5.3M-parameter GPT (4 layers, d_model 256, no
+dropout) for 400 steps (3.3M tokens, about 1.1 epochs, so the arms are compared before
+over-fitting), one factor changed at a time around the baseline (4 heads, GPT-2 init, cosine,
+peak LR 1e-3, 40 warmup steps, floor 1e-4). The seed sets both the initial weights and the batch
+order; the same three seeds are used in every arm, and every arm is scored on identical
+evaluation batches. Final numbers below are on the whole validation split.
 
 | Factor | Arms |
 |---|---|
 | Attention heads (d_model fixed at 256) | 1, 2, **4**, 8, 16 (head dim 256 … 16) |
-| Initialisation | **gpt2** (N(0, 0.02), residual projections scaled by 1/√(2L)), normal (no scaling), xavier, torch_default |
-| LR schedule | **cosine**, constant (no warmup), constant + warmup, linear, warmup-stable-decay, inverse-sqrt |
+| Initialisation | **gpt2** (N(0, 0.02), residual projections scaled by 1/√(2L)), normal (N(0, 0.02), no scaling), xavier (Glorot-uniform), torch_default (PyTorch defaults; N(0, 1) tied embedding) |
+| LR schedule | **cosine**, constant (no warmup), constant + warmup, linear, warmup-stable-decay (flat, then linear decay over the last 20%), inverse-sqrt |
 
-All arms see identical evaluation batches; final numbers are on the whole validation split.
+![LR schedules](results/figures/lr_schedules.png)
+
+Full table with bits per byte and throughput: [`results/ablations.md`](results/ablations.md).
+Δ is the change in mean validation loss against the baseline arm (negative is better). Welch's
+*t* is Δ divided by its standard error over seeds; with three seeds per arm, |t| above about 4 is
+significant at the 5% level.
+
+| Factor | Arm | Val loss (mean ± sd, 3 seeds) | Δ vs baseline | Welch t | Val ppl |
+|---|---|---|---|---|---|
+| heads | 1 | 5.2110 ± 0.0149 | +0.0052 | +0.6 | 183.3 |
+| heads | 2 | 5.2073 ± 0.0080 | +0.0015 | +0.2 | 182.6 |
+| heads | **4** (baseline) | 5.2058 ± 0.0066 | | | 182.3 |
+| heads | 8 | 5.2023 ± 0.0097 | −0.0035 | −0.5 | 181.7 |
+| heads | 16 | 5.2071 ± 0.0098 | +0.0013 | +0.2 | 182.6 |
+| init | **gpt2** (baseline) | 5.2058 ± 0.0066 | | | 182.3 |
+| init | normal | 5.2630 ± 0.0252 | +0.0572 | +3.8 | 193.1 |
+| init | xavier | 5.4646 ± 0.0327 | +0.2588 | +13.4 | 236.3 |
+| init | torch_default | 6.8469 ± 0.0401 | +1.6411 | +69.9 | 941.5 |
+| schedule | **cosine** (baseline) | 5.2058 ± 0.0066 | | | 182.3 |
+| schedule | constant, no warmup | 5.1747 ± 0.0414 | −0.0311 | −1.3 | 176.8 |
+| schedule | constant + warmup | 5.0518 ± 0.0053 | −0.1541 | −31.6 | 156.3 |
+| schedule | linear | 5.1960 ± 0.0063 | −0.0098 | −1.9 | 180.6 |
+| schedule | warmup-stable-decay | **5.0351 ± 0.0029** | **−0.1707** | −41.2 | **153.7** |
+| schedule | inverse-sqrt | 5.2462 ± 0.0106 | +0.0403 | +5.6 | 189.8 |
+
+**Heads: no measurable effect at this scale.** Every head count from 1 to 16 lands within
+0.009 nats of the others, and no difference is distinguishable from seed noise (|t| ≤ 0.6). The
+loss curves overlap for the whole run. At 4 layers, 256 dimensions and 400 steps the model is
+limited by data and steps, not by how attention is split; splitting into more, smaller heads
+mainly costs speed (16 heads of 16 dimensions ran slowest). Multi-head benefits reported in the
+literature appear at larger scale and longer training, which the TinyStories configs are sized to test.
+
+![Heads ablation](results/figures/ablation_heads.png)
+
+**Initialisation: the largest effect in the study.** GPT-2 init is best. Removing only the
+1/√(2L) scaling of residual projections ("normal") costs 0.057 nats even with 4 layers, consistent
+with its purpose of keeping the residual stream's variance from growing with depth. Glorot-uniform
+weights (larger than 0.02 for these shapes) cost 0.26 nats. PyTorch's defaults are catastrophic
+here: the tied N(0, 1) embedding produces huge initial logits (initial loss 173 nats, against 9.05 for
+GPT-2 init and ln 8192 = 9.01 for a uniform guess), and after 400 steps the model is still 1.64 nats behind, with perplexity 941 against 182.
+
+![Initialisation ablation](results/figures/ablation_init.png)
+
+**LR schedule: the schedules that keep the LR high for longer win.** Warmup-stable-decay and
+constant-with-warmup are 0.17 and 0.15 nats better than cosine, while cosine, linear and
+inverse-sqrt, which spend most of the run at lower LR, are close to each other. The curves show
+why: cosine, linear, WSD and constant-with-warmup track each other until about step 250, then cosine and linear slow
+down as their LR falls, while WSD keeps the peak LR until step 320 and then gets an extra drop
+from its short decay (beating flat constant-with-warmup by another 0.017 nats, t ≈ 5). Skipping
+warmup entirely makes results 8× more seed-dependent (sd 0.041 vs 0.005).
+
+![Schedule ablation](results/figures/ablation_schedule.png)
+
+The schedule result suggests the 1e-3 peak LR is below optimal for this short budget, so a
+cosine schedule's decay hurts more than it helps. A follow-up sweep of cosine at peak LRs
+3e-4, 1e-3, 2e-3 and 3e-3 (3 seeds each) is running to separate the shape of the schedule from
+the peak LR; its results will be added here.
+
+Throughput numbers in `results/ablations.md` come from two runs sharing the 4 CPU cores, so they
+are only rough.
 
 ---
 
