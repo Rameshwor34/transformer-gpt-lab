@@ -247,6 +247,19 @@
       "tok_per_s": 5778.843877350439,
       "delta_vs_baseline": 0.04034655811340837,
       "welch_t": 5.622994776546853
+    },
+    {
+      "group": "peak_lr",
+      "arm": "lr=0.001",
+      "seeds": 3,
+      "diverged": 0,
+      "val_loss_mean": 5.205838097466363,
+      "val_loss_std": 0.006561379999250922,
+      "val_ppl_mean": 182.33623681765576,
+      "bpb_mean": 2.0261582346749862,
+      "tok_per_s": 5952.107947197022,
+      "delta_vs_baseline": 0.0,
+      "welch_t": NaN
     }
   ]
 }

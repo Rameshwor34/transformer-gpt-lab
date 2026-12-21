@@ -320,13 +320,18 @@ class Trainer:
                 "She was very <|mask|> to see him again.",
             ]
             for s in examples:
+                # A byte-level BPE token carries its leading space (" store"), so the mask
+                # stands for the whole token: "the <|mask|>" would leave a lone " " token in
+                # front of it, which in this corpus mostly precedes a new sentence.
+                s = s.replace(" <|mask|>", "<|mask|>")
                 ids = self.tok.encode(s)
                 x = torch.tensor([ids], device=self.device)
                 pos, top_ids, top_p = self.raw_model.fill_mask(x, self.tok.mask_id)
                 lines.append(f"**Input:** `{s}`\n")
                 for _, ii, pp in zip(pos, top_ids, top_p, strict=True):
                     cands = ", ".join(
-                        f"`{self.tok.token_str(i).strip()}` {p:.2f}" for i, p in zip(ii, pp, strict=True)
+                        f"`{(self.tok.token_str(i).strip() or repr(self.tok.token_str(i)))}` {p:.2f}"
+                        for i, p in zip(ii, pp, strict=True)
                     )
                     lines.append(f"- top-5: {cands}\n")
         (self.out / "samples.md").write_text("\n".join(lines))
@@ -336,10 +341,19 @@ def main(argv: list[str] | None = None) -> dict:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--config", required=True)
     ap.add_argument("overrides", nargs="*", help="dotted overrides, e.g. train.lr=3e-4")
+    ap.add_argument(
+        "--samples-only", action="store_true", help="load <out_dir>/<name>/ckpt.pt and rewrite samples.md"
+    )
     args = ap.parse_args(argv)
     cfg = load_config(args.config, args.overrides)
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
-    return Trainer(cfg).fit()
+    trainer = Trainer(cfg)
+    if args.samples_only:
+        ck = torch.load(trainer.out / "ckpt.pt", map_location=trainer.device, weights_only=True)
+        trainer.raw_model.load_state_dict(ck["model"])
+        trainer.write_samples()
+        return {}
+    return trainer.fit()
 
 
 if __name__ == "__main__":

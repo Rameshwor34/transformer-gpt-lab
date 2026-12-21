@@ -227,6 +227,33 @@ def plot_ablation_group(group, plan, arms, base_cfg, out: Path) -> list[dict]:
     return table
 
 
+def plot_compare(run_dirs: list[Path], out_file: Path, title: str, ylabel: str) -> None:
+    """Validation curves of several runs on one axis (e.g. MLM masking rates)."""
+    fig, ax = plt.subplots(figsize=(7.2, 4.0))
+    for i, d in enumerate(run_dirs):
+        rows = read_jsonl(d / "metrics.jsonl")
+        x, y = series(rows, "val_loss")
+        fv = json.loads((d / "summary.json").read_text())["final_val"]
+        ax.plot(x / 1e6, y, color=SERIES[i], label=d.name)
+        ax.annotate(
+            f"{fv['loss']:.2f}",
+            (x[-1] / 1e6, y[-1]),
+            xytext=(4, 0),
+            textcoords="offset points",
+            va="center",
+            color=TEXT,
+            fontsize=9,
+        )
+    ax.set_ylim(None, 7.0)
+    ax.set_xlabel("training tokens (millions)")
+    ax.set_ylabel(ylabel)
+    ax.set_title(title, loc="left")
+    ax.legend(loc="lower left", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out_file)
+    plt.close(fig)
+
+
 def plot_schedules(base_cfg: dict, out: Path) -> None:
     tc = base_cfg["train"]
     steps = np.arange(tc["max_steps"])
@@ -265,6 +292,11 @@ def main() -> None:
     ap.add_argument("--gpt", default="gpt-14m-gutenberg")
     ap.add_argument("--bert", default="bert-14m-gutenberg")
     ap.add_argument("--ablations", default="ablations")
+    ap.add_argument(
+        "--bert-compare",
+        nargs="*",
+        default=["bert-14m-gutenberg", "bert-14m-gutenberg-3k-mask15", "bert-14m-gutenberg-3k-mask40"],
+    )
     a = ap.parse_args()
     runs, out = Path(a.runs), Path(a.out)
     figs = out / "figures"
@@ -275,6 +307,16 @@ def main() -> None:
         if (d / "summary.json").exists():
             summary[task] = plot_main(d, figs, task)
             copy_run(d, out / "runs" / name)
+    cmp_dirs = [runs / n for n in a.bert_compare if (runs / n / "summary.json").exists()]
+    if len(cmp_dirs) > 1:
+        plot_compare(
+            cmp_dirs,
+            figs / "bert_masking.png",
+            "Mini-BERT: validation MLM loss, scored at 15% masking",
+            "MLM loss (nats / masked token)",
+        )
+        for d in cmp_dirs:
+            copy_run(d, out / "runs" / d.name)
     abl = runs / a.ablations
     if any(abl.glob("plan*.json")):
         plan, arms = load_ablations(abl)

@@ -1,0 +1,26 @@
+{
+  "name": "bert-14m-gutenberg-3k-mask40",
+  "task": "bert",
+  "diverged": false,
+  "params": {
+    "total": 14022656,
+    "non_embedding": 10778624
+  },
+  "steps": 3000,
+  "tokens_seen": 24576000,
+  "train_time_s": 5620.221728801727,
+  "tok_per_s": 4372.781215028644,
+  "final_val": {
+    "loss": 4.185052996278817,
+    "ppl": 65.69698252008396,
+    "accuracy": 0.3015228426395939,
+    "scored_tokens": 23640
+  },
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.16.0+cu132",
+    "python": "3.13.18",
+    "cpu": "x86_64",
+    "threads": 2
+  }
+}

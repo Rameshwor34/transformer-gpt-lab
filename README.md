@@ -14,9 +14,9 @@ the experiments that show how they behave:
 Nothing is imported from Hugging Face `transformers`, `tokenizers` or `tiktoken`: the tokenizer,
 attention, blocks, masking, schedules and training loop are all in `src/tglab/`.
 
-> **Status (21 Dec 2026).** The GPT run, the first mini-BERT run and the 39-run ablation sweep
-> below are complete. Two longer mini-BERT runs and a peak-learning-rate follow-up sweep are
-> training on the same CPU machine; their results will be added as they finish. Every number on this page is from an actual run; anything
+> **Status (21 Dec 2026).** The GPT run, three mini-BERT runs and the 39-run ablation sweep below
+> are complete. A peak-learning-rate follow-up sweep is training on the same CPU machine; its
+> results will be added when it finishes. Every number on this page is from an actual run; anything
 > not yet run is labelled as such.
 
 ---
@@ -147,20 +147,56 @@ objective (as in RoBERTa). Same optimiser, schedule, batch and token budget as t
 ![Mini-BERT training curves](results/figures/bert_curves.png)
 
 **This run did not get far past frequency statistics.** It beats the unigram baseline by 0.77 nats
-and the fill-mask predictions are still mostly frequent tokens (`,` `the` `and`, see
-[`samples.md`](results/runs/bert-14m-gutenberg/samples.md)). Two things explain most of it:
+and its fill-mask predictions are mostly frequent tokens (`,` `the` `and`, newline; see
+[`samples.md`](results/runs/bert-14m-gutenberg/samples.md)). Two likely reasons:
 
 - **About 6.7× fewer prediction targets.** The GPT gets a loss term at every position; MLM scores
   only the masked 15%, so the same 12.3M tokens give the BERT about 1.8M targets.
-- **The MLM loss plateau.** Small masked LMs typically sit near unigram loss for a while before
+- **The MLM loss plateau.** Small masked LMs often sit near unigram loss for a while before
   attention learns syntactic structure and the loss drops sharply (Chen et al. 2024,
-  *Sudden Drops in the Loss*). The curve here is still in that slow phase.
+  *Sudden Drops in the Loss*).
 
-The architecture itself learns bidirectional dependencies: the same model trained on a
-palindrome task (predicting token *i* needs token *T-1-i*) gets from 3.7 nats (chance) to 0.24 nats in 400
-steps (`tests/test_bert_learns.py`). Two follow-up runs are queued to test the explanation, both 3,000 steps and both evaluated
-at 15% masking: one at 15% training masking, one at 40% (Wettig et al. 2023 found 40% better than
-15%). Their results will be added here.
+The encoder can learn bidirectional dependencies: a 2-layer version of the same code trained on a
+palindrome task (predicting token *i* needs token *T-1-i*) goes from 3.7 nats (chance) to 0.24
+nats in 400 steps (`tests/test_bert_learns.py`).
+
+#### Follow-up: longer training and a higher masking rate
+
+Two more runs of the same model, 3,000 steps each (24.6M tokens), both **scored at 15% masking**
+so the numbers are comparable: one trained at 15% masking, one at 40% (Wettig et al. 2023 found
+40% better than 15% for BERT-size models). One seed each; both ran side by side on the 4 cores.
+
+| Run (whole validation split, 15% masked) | MLM loss | MLM perplexity | Masked-token accuracy |
+|---|---|---|---|
+| 1,500 steps, 15% masking (above) | 6.134 | 461 | 12.6% |
+| 3,000 steps, 15% masking | 6.061 | 429 | 13.4% |
+| 3,000 steps, **40% masking** | **4.185** | **65.7** | **30.2%** |
+
+![Mini-BERT masking comparison](results/figures/bert_masking.png)
+
+(Curves are the fixed evaluation batches; the numbers at the line ends are the whole-split losses.)
+
+**The 40% run leaves the plateau; the 15% run never does.** Both sit near 6.0 nats for the first
+~1,200 steps. Between steps 1,300 and 1,800 the 40% run's validation loss falls from 5.93 to 5.13,
+the sharp drop described by Chen et al., and it ends at 4.19 nats with 30% of masked tokens
+predicted exactly. Doubling training at 15% masking only moves the loss from 6.13 to 6.06. A
+consistent reading (one seed, so a hypothesis rather than a result) is that escaping the plateau
+depends on how many prediction targets the model has seen: the 40% run had about 4.3M targets by
+step 1,300, when its drop began, while the 15% run saw only 3.7M in its whole 3,000 steps.
+
+Fill-mask after the drop (40% run, [`samples.md`](results/runs/bert-14m-gutenberg-3k-mask40/samples.md)):
+
+| Input | Top-5 predictions for the mask |
+|---|---|
+| The man went to the`<\|mask\|>` to buy some bread. | priest, man, door, day, plague |
+| She was very`<\|mask\|>` to see him again. | thought, obliged, going, sure, likely |
+| The`<\|mask\|>` of the whale was white. | length, side, one, end, height |
+
+The mask is written without a space before it because a byte-level BPE token carries its own
+leading space (" door"). Writing "the <|mask|>" leaves a lone space token before the mask, and in
+this corpus a lone space mostly comes before a new sentence (57% of full stops followed by a space
+are followed by two), so the model then predicts sentence openers like "And" and "But".
+`Trainer.write_samples` now removes that space automatically.
 
 ### Ablations: heads, initialisation, LR schedule
 
