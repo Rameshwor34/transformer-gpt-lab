@@ -14,10 +14,21 @@ the experiments that show how they behave:
 Nothing is imported from Hugging Face `transformers`, `tokenizers` or `tiktoken`: the tokenizer,
 attention, blocks, masking, schedules and training loop are all in `src/tglab/`.
 
-> **Status (21 Dec 2026).** The GPT run, three mini-BERT runs and the 39-run ablation sweep below
-> are complete. A peak-learning-rate follow-up sweep is training on the same CPU machine; its
-> results will be added when it finishes. Every number on this page is from an actual run; anything
+> **Status (22 Dec 2026).** All runs on this page are complete: one GPT, three mini-BERTs and
+> 48 ablation runs (39 + a 9-run peak-LR follow-up). Every number on this page is from an actual run; anything
 > not yet run is labelled as such.
+
+### Key findings
+
+| Experiment | Result (validation split, CPU runs on Project Gutenberg) |
+|---|---|
+| GPT, 13.9M params, 12.3M tokens | perplexity **74.3**, **1.677 bits/byte** (unigram baseline: perplexity ≈ 998) |
+| Mini-BERT, 14.0M params, 15% masking | stays on the MLM plateau: loss 6.06–6.13 nats, 13% accuracy |
+| Mini-BERT, 40% masking, same steps | leaves the plateau after ~1,300 steps: loss **4.19**, **30%** accuracy |
+| Attention heads (1 → 16, fixed width) | no effect beyond seed noise at this scale (Welch t within ±0.6) |
+| Initialisation | GPT-2 scaled init best; no residual scaling +0.06, Xavier +0.26, PyTorch defaults +1.64 nats |
+| LR schedule (peak 1e-3) | warmup-stable-decay best, 0.17 nats ahead of cosine; inverse-sqrt worst |
+| Peak LR for cosine | 2e-3 best; it closes two-thirds of the gap to WSD, and 3e-3 is seed-unstable |
 
 ---
 
@@ -266,15 +277,43 @@ warmup entirely makes results 8× more seed-dependent (sd 0.041 vs 0.005).
 
 ![Schedule ablation](results/figures/ablation_schedule.png)
 
-The schedule result suggests the 1e-3 peak LR is below optimal for this short budget, so a
-cosine schedule's decay hurts more than it helps. A follow-up sweep of cosine at peak LRs
-3e-4, 1e-3, 2e-3 and 3e-3 (3 seeds each) is running to separate the shape of the schedule from
-the peak LR; its results will be added here.
+#### Follow-up: is it the schedule shape or the peak LR?
+
+The schedule result suggested the 1e-3 peak LR is below optimal for this short budget, so a
+schedule that lowers the LR early pays for it. To separate the two, cosine was rerun at four peak
+LRs (3 seeds each; the 1e-3 arm is the shared baseline):
+
+| Cosine peak LR | Val loss (mean ± sd) | Δ vs 1e-3 | Welch t | Val ppl |
+|---|---|---|---|---|
+| 3e-4 | 5.5699 ± 0.0036 | +0.3640 | +84.1 | 262.4 |
+| 1e-3 (baseline) | 5.2058 ± 0.0066 | | | 182.3 |
+| **2e-3** | **5.0955 ± 0.0102** | **−0.1104** | −15.8 | **163.3** |
+| 3e-3 | 5.2010 ± 0.1212 | −0.0049 | −0.1 | 182.3 |
+
+![Peak LR sweep](results/figures/ablation_peak_lr.png)
+
+**Both effects are real.** Raising cosine's peak LR to 2e-3 recovers 0.110 of the 0.171 nats by
+which WSD beat it, so about two-thirds of the schedule gap was the peak LR. The rest is the
+shape: WSD at 1e-3 (5.0351 ± 0.0029) still beats the best cosine run (5.0955 ± 0.0102) by 0.060
+nats (t ≈ 9.9). At 3e-3 the outcome depends on the seed (final losses 5.08, 5.20 and 5.32, with
+no loss spikes or gradient-norm blow-ups; the largest logged norm before clipping was 1.8), which places 3e-3 at
+the edge of stable training for this model. For this budget the practical recipe is peak LR around
+2e-3 with a schedule that holds it and decays only at the end.
 
 Throughput numbers in `results/ablations.md` come from two runs sharing the 4 CPU cores, so they
 are only rough.
 
 ---
+
+## Not done yet
+
+- **TinyStories / OpenWebText training.** Everything above is on Project Gutenberg because the
+  Hugging Face Hub was unreachable from the training machine. The TinyStories pipeline and configs
+  are ready (`scripts/run_gpu_full.sh`), but no TinyStories number exists yet.
+- **The 23M-parameter GPU configs** (`configs/gpu/`) have not been run; their throughput and
+  results are unknown.
+- **One seed for the BERT runs.** The ablations use three seeds; the masking comparison uses one
+  per arm, so its plateau-escape explanation is a hypothesis.
 
 ## Reproduce
 
@@ -283,7 +322,7 @@ git clone https://github.com/Rameshwor34/transformer-gpt-lab && cd transformer-g
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install torch                                     # or the CUDA build for your GPU
 pip install -e ".[dev]"
-pytest                                                # 41 tests, a few seconds on CPU
+pytest                                                # 41 tests, under a minute on CPU
 
 # Everything on this page (CPU, a few hours):
 bash scripts/run_cloud_campaign.sh

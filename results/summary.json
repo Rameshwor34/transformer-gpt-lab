@@ -250,6 +250,19 @@
     },
     {
       "group": "peak_lr",
+      "arm": "lr=0.0003",
+      "seeds": 3,
+      "diverged": 0,
+      "val_loss_mean": 5.569864280307843,
+      "val_loss_std": 0.0036316294738069407,
+      "val_ppl_mean": 262.3996370117416,
+      "bpb_mean": 2.1678404449535846,
+      "tok_per_s": 5483.870477094518,
+      "delta_vs_baseline": 0.3640261828414797,
+      "welch_t": 84.07539060883113
+    },
+    {
+      "group": "peak_lr",
       "arm": "lr=0.001",
       "seeds": 3,
       "diverged": 0,
@@ -260,6 +273,32 @@
       "tok_per_s": 5952.107947197022,
       "delta_vs_baseline": 0.0,
       "welch_t": NaN
+    },
+    {
+      "group": "peak_lr",
+      "arm": "lr=0.002",
+      "seeds": 3,
+      "diverged": 0,
+      "val_loss_mean": 5.095477323868088,
+      "val_loss_std": 0.010185733722874665,
+      "val_ppl_mean": 163.2874220420737,
+      "bpb_mean": 1.98320484541763,
+      "tok_per_s": 5445.623653045767,
+      "delta_vs_baseline": -0.11036077359827523,
+      "welch_t": -15.776513575968766
+    },
+    {
+      "group": "peak_lr",
+      "arm": "lr=0.003",
+      "seeds": 3,
+      "diverged": 0,
+      "val_loss_mean": 5.200962856468469,
+      "val_loss_std": 0.12115687594692563,
+      "val_ppl_mean": 182.33503173512932,
+      "bpb_mean": 2.024260747755692,
+      "tok_per_s": 6275.178617938694,
+      "delta_vs_baseline": -0.004875240997893826,
+      "welch_t": -0.06959414687035716
     }
   ]
 }
