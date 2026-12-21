@@ -1,0 +1,12 @@
+base: ablation_base.yaml
+seeds: [1337, 1338, 1339]
+groups:
+  heads:
+    key: model.n_head
+    values: [1, 2, 3, 6, 12]
+  init:
+    key: model.init
+    values: [gpt2, normal, xavier, torch_default]
+  schedule:
+    key: train.schedule
+    values: [cosine, constant, constant_warmup, linear, wsd, inverse_sqrt]

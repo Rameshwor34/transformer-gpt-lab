@@ -1,0 +1,29 @@
+# Mini-BERT (masked LM) with the same 6x384 backbone as the GPT run.
+task: bert
+name: bert-14m-gutenberg
+data_dir: data/gutenberg
+out_dir: runs
+model:
+  block_size: 256
+  n_layer: 6
+  n_head: 6
+  n_embd: 384
+  dropout: 0.1
+  init: gpt2
+train:
+  batch_size: 32
+  max_steps: 1500
+  lr: 1.0e-3
+  schedule: cosine
+  warmup_steps: 100
+  weight_decay: 0.01
+  eval_interval: 100
+  eval_batches: 20
+  mask_prob: 0.15
+  dtype: bfloat16
+sample_prompts:
+  - "The man went to the <|mask|> to buy some bread."
+  - "And God said, Let there be <|mask|>: and there was light."
+  - "She was very <|mask|> to see him again."
+  - "Call me <|mask|>. Some years ago"
+  - "The <|mask|> of the whale was white."

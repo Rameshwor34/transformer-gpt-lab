@@ -1,0 +1,27 @@
+# Shared baseline for the head / init / LR-schedule ablations (5.3M params, 4x256).
+# 400 steps x 8192 tokens = 3.3M tokens (~1.1 epochs), so arms are compared
+# before over-fitting sets in.
+task: gpt
+name: ablation-base
+data_dir: data/gutenberg
+out_dir: runs/ablations
+model:
+  block_size: 256
+  n_layer: 4
+  n_head: 4
+  n_embd: 256
+  dropout: 0.0
+  init: gpt2
+train:
+  batch_size: 32
+  max_steps: 400
+  lr: 1.0e-3
+  schedule: cosine
+  warmup_steps: 40
+  min_lr_ratio: 0.1
+  weight_decay: 0.1
+  eval_interval: 25
+  eval_batches: 10
+  log_interval: 5
+  dtype: bfloat16
+  save_checkpoint: false

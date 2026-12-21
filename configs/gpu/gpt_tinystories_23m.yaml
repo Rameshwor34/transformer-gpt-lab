@@ -1,0 +1,31 @@
+# Full-scale A1 GPT run for one CUDA GPU (bf16 autocast + torch.compile). Not yet run: see README.
+# 6 x 512 decoder: 18.9M non-embedding + 4.5M token/position embedding = ~23M parameters.
+task: gpt
+name: gpt-23m-tinystories
+data_dir: data/tinystories
+out_dir: runs
+model:
+  block_size: 512
+  n_layer: 6
+  n_head: 8
+  n_embd: 512
+  dropout: 0.0
+  init: gpt2
+train:
+  batch_size: 64
+  grad_accum: 1
+  max_steps: 10000     # 10k x 32,768 tokens = 328M tokens (~0.7 epoch of TinyStoriesV2)
+  lr: 1.0e-3
+  schedule: cosine
+  warmup_steps: 500
+  min_lr_ratio: 0.1
+  weight_decay: 0.1
+  eval_interval: 250
+  eval_batches: 40
+  dtype: bfloat16
+  compile: true
+sample_prompts:
+  - ""
+  - "Once upon a time"
+  - "Lily and Ben were"
+  - "The little dog was sad because"

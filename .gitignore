@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+# datasets, token shards and checkpoints are large and reproducible
+data/
+runs/
+*.pt
+*.bin
+!results/**

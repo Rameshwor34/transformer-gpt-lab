@@ -1,0 +1,27 @@
+task: bert
+name: bert-23m-tinystories
+data_dir: data/tinystories
+out_dir: runs
+model:
+  block_size: 256
+  n_layer: 6
+  n_head: 8
+  n_embd: 512
+  dropout: 0.0
+  init: gpt2
+train:
+  batch_size: 128
+  max_steps: 10000
+  lr: 1.0e-3
+  schedule: cosine
+  warmup_steps: 500
+  weight_decay: 0.01
+  eval_interval: 250
+  eval_batches: 40
+  mask_prob: 0.15
+  dtype: bfloat16
+  compile: true
+sample_prompts:
+  - "Lily went to the <|mask|> to play with her friends."
+  - "The cat was very <|mask|> and wanted to sleep."
+  - "Tom gave his mom a big <|mask|>."

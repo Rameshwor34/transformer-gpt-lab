@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tglab"
+version = "0.1.0"
+description = "Transformer & GPT lab: byte-level BPE, decoder-only GPT and mini-BERT (MLM) from scratch, with ablations."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Rameshwor Poudel" }]
+dependencies = [
+  "torch>=2.2",
+  "numpy>=1.24",
+  "regex>=2023.0",
+  "pyyaml>=6.0",
+  "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.5"]
+hf = ["datasets>=2.18"]
+
+[project.scripts]
+tglab-train = "tglab.train:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["E741"]

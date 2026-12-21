@@ -1,0 +1,31 @@
+# Main decoder-only GPT run that fits a 4-core CPU (bf16 autocast) in ~30 minutes.
+# 13.9M parameters total (10.6M non-embedding), within the 10-30M target.
+task: gpt
+name: gpt-14m-gutenberg
+data_dir: data/gutenberg
+out_dir: runs
+model:
+  block_size: 256
+  n_layer: 6
+  n_head: 6
+  n_embd: 384
+  dropout: 0.1        # the corpus has only ~3M training tokens, so regularise
+  pos_emb: learned
+  init: gpt2
+train:
+  batch_size: 32
+  max_steps: 1500     # 1500 x 8192 = 12.3M tokens (~4 epochs of the train split)
+  lr: 1.0e-3
+  schedule: cosine
+  warmup_steps: 100
+  min_lr_ratio: 0.1
+  weight_decay: 0.1
+  eval_interval: 100
+  eval_batches: 20
+  dtype: bfloat16
+sample_prompts:
+  - ""
+  - "Once upon a time"
+  - "And it came to pass"
+  - "Emma was"
+  - "Call me"

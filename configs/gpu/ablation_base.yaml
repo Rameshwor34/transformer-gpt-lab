@@ -1,0 +1,18 @@
+# GPU version of the ablation baseline: 6 x 384 (~14M params) on TinyStories.
+task: gpt
+name: ablation-base
+data_dir: data/tinystories
+out_dir: runs/ablations-tinystories
+model: {block_size: 256, n_layer: 6, n_head: 6, n_embd: 384, dropout: 0.0, init: gpt2}
+train:
+  batch_size: 64
+  max_steps: 3000
+  lr: 1.0e-3
+  schedule: cosine
+  warmup_steps: 200
+  min_lr_ratio: 0.1
+  weight_decay: 0.1
+  eval_interval: 100
+  eval_batches: 20
+  dtype: bfloat16
+  save_checkpoint: false
