@@ -1,5 +1,7 @@
 # Transformer & GPT lab (A1)
 
+[**Open website**](https://rameshwor34.github.io/transformer-gpt-lab/)
+
 A from-scratch PyTorch implementation of the three pieces behind modern language models, plus
 the experiments that show how they behave:
 
