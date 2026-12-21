@@ -94,6 +94,7 @@ class Trainer:
         self.mask_gen = torch.Generator().manual_seed(tc.seed + 1)
         self.special_ids = list(self.tok.special_tokens.values())
         self.n_ordinary = len(self.tok.vocab)
+        self.eval_mask_prob = tc.eval_mask_prob if tc.eval_mask_prob is not None else tc.mask_prob
         self.out = Path(cfg.out_dir) / cfg.name
         self.out.mkdir(parents=True, exist_ok=True)
         # Fixed evaluation batches: identical across runs that share data and
@@ -102,7 +103,7 @@ class Trainer:
         T, B = cfg.model.block_size, tc.batch_size
         self.eval_sets = {
             split: [
-                self._make_batch(arr, B, T, erng, torch.Generator().manual_seed(999 + i))
+                self._make_batch(arr, B, T, erng, torch.Generator().manual_seed(999 + i), self.eval_mask_prob)
                 for i in range(tc.eval_batches)
             ]
             for split, arr in (("val", self.data.val), ("train", self.data.train))
@@ -115,7 +116,7 @@ class Trainer:
         dev = "cuda" if self.device == "cuda" else "cpu"
         return torch.autocast(device_type=dev, dtype=self.dtype)
 
-    def _make_batch(self, arr, B, T, rng, gen):
+    def _make_batch(self, arr, B, T, rng, gen, mask_prob=None):
         if self.cfg.task == "gpt":
             return sample_lm_batch(arr, B, T, rng)
         blocks = sample_blocks(arr, B, T, rng)
@@ -125,7 +126,7 @@ class Trainer:
             self.n_ordinary,
             self.special_ids,
             gen,
-            mask_prob=self.cfg.train.mask_prob,
+            mask_prob=self.cfg.train.mask_prob if mask_prob is None else mask_prob,
         )
 
     def _to(self, batch):
@@ -164,7 +165,7 @@ class Trainer:
                 correct += (lf.argmax(-1) == y.view(-1)).sum().item()
             else:
                 inp, lab = mask_tokens(
-                    x, self.tok.mask_id, self.n_ordinary, self.special_ids, gen, mask_prob=tc.mask_prob
+                    x, self.tok.mask_id, self.n_ordinary, self.special_ids, gen, mask_prob=self.eval_mask_prob
                 )
                 inp, lab = self._to((inp, lab))
                 with self.autocast():

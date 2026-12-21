@@ -12,9 +12,9 @@ the experiments that show how they behave:
 Nothing is imported from Hugging Face `transformers`, `tokenizers` or `tiktoken`: the tokenizer,
 attention, blocks, masking, schedules and training loop are all in `src/tglab/`.
 
-> **Status (21 Dec 2026).** The GPT run below is complete. The mini-BERT run and the 39-run
-> ablation sweep are training on the same CPU machine right now; their tables and figures will be
-> added to this README as they finish. Every number on this page is from an actual run; anything
+> **Status (21 Dec 2026).** The GPT and first mini-BERT runs below are complete. The 39-run
+> ablation sweep and two longer mini-BERT runs are training on the same CPU machine right now;
+> their tables and figures will be added to this README as they finish. Every number on this page is from an actual run; anything
 > not yet run is labelled as such.
 
 ---
@@ -32,7 +32,7 @@ attention, blocks, masking, schedules and training loop are all in `src/tglab/`.
 | `src/tglab/train.py` | Config-driven trainer: bf16 autocast, grad accumulation and clipping, fixed eval batches, exact whole-split perplexity and bits-per-byte, JSONL metrics, samples, checkpoints |
 | `configs/` | YAML experiments for the CPU campaign; `configs/gpu/` holds the full TinyStories runs |
 | `scripts/` | Data prep, ablation runner (resumable, parallel), plotting, sampling, attention analysis |
-| `tests/` | 40 tests: tokenizer invariants, causality, cache equivalence, masking statistics, schedules, end-to-end runs |
+| `tests/` | 41 tests: tokenizer invariants, causality, cache equivalence, masking statistics, schedules, end-to-end runs |
 | `results/` | Metrics, summaries, samples and figures from the runs on this page |
 
 ---
@@ -129,8 +129,36 @@ analysis does not test that directly.
 
 ### Mini-BERT (MLM)
 
-*Training now* (`configs/bert_gutenberg_14m.yaml`, same 6 × 384 backbone, 15% masking with
-80/10/10 replacement). Results will be added here.
+`configs/bert_gutenberg_14m.yaml`: the same 6 × 384 pre-LN backbone with bidirectional attention,
+15% of non-special tokens selected as targets (80% replaced by `<|mask|>`, 10% by a random token,
+10% left unchanged), a BERT-style MLM head tied to the input embedding, no next-sentence
+objective (as in RoBERTa). Same optimiser, schedule, batch and token budget as the GPT.
+
+| Metric (whole validation split, 15% masked, 23,640 scored tokens) | Value |
+|---|---|
+| Parameters | 14,022,656 total, 10,778,624 non-embedding |
+| Training tokens | 12.29M (1,500 steps); 26.8 min, 7,650 tokens/s |
+| MLM loss / perplexity | 6.134 nats / 461 |
+| Masked-token accuracy | 12.6% |
+| Unigram baseline | 6.905 nats; always guessing "," is right 5.2% of the time |
+
+![Mini-BERT training curves](results/figures/bert_curves.png)
+
+**This run did not get far past frequency statistics.** It beats the unigram baseline by 0.77 nats
+and the fill-mask predictions are still mostly frequent tokens (`,` `the` `and`, see
+[`samples.md`](results/runs/bert-14m-gutenberg/samples.md)). Two things explain most of it:
+
+- **About 6.7× fewer prediction targets.** The GPT gets a loss term at every position; MLM scores
+  only the masked 15%, so the same 12.3M tokens give the BERT about 1.8M targets.
+- **The MLM loss plateau.** Small masked LMs typically sit near unigram loss for a while before
+  attention learns syntactic structure and the loss drops sharply (Chen et al. 2024,
+  *Sudden Drops in the Loss*). The curve here is still in that slow phase.
+
+The architecture itself learns bidirectional dependencies: the same model trained on a
+palindrome task (predicting token *i* needs token *T-1-i*) gets from 3.7 nats (chance) to 0.24 nats in 400
+steps (`tests/test_bert_learns.py`). Two follow-up runs are queued to test the explanation, both 3,000 steps and both evaluated
+at 15% masking: one at 15% training masking, one at 40% (Wettig et al. 2023 found 40% better than
+15%). Their results will be added here.
 
 ### Ablations: heads, initialisation, LR schedule
 
@@ -155,7 +183,7 @@ git clone https://github.com/Rameshwor34/transformer-gpt-lab && cd transformer-g
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install torch                                     # or the CUDA build for your GPU
 pip install -e ".[dev]"
-pytest                                                # 40 tests, a few seconds on CPU
+pytest                                                # 41 tests, a few seconds on CPU
 
 # Everything on this page (CPU, a few hours):
 bash scripts/run_cloud_campaign.sh
@@ -232,6 +260,8 @@ resolved config, hardware, parameter counts and data checksums (`config.json`).
 - Hu et al., *MiniCPM* (warmup-stable-decay schedule), 2024.
 - Kaplan et al., *Scaling Laws for Neural Language Models*, 2020; Hoffmann et al., *Training Compute-Optimal Large Language Models*, 2022.
 - Olsson et al., *In-context Learning and Induction Heads*, 2022.
+- Chen et al., *Sudden Drops in the Loss: Syntax Acquisition, Phase Transitions, and Simplicity Bias in MLMs*, 2024.
+- Wettig et al., *Should You Mask 15% in Masked Language Modeling?*, 2023.
 - Karpathy, [Neural Networks: Zero to Hero](https://karpathy.ai/zero-to-hero.html) and
   [nanoGPT](https://github.com/karpathy/nanoGPT) (MIT); Raschka,
   [LLMs-from-scratch](https://github.com/rasbt/LLMs-from-scratch) (Apache-2.0). These were used as

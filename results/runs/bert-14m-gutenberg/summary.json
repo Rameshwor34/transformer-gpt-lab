@@ -1,0 +1,26 @@
+{
+  "name": "bert-14m-gutenberg",
+  "task": "bert",
+  "diverged": false,
+  "params": {
+    "total": 14022656,
+    "non_embedding": 10778624
+  },
+  "steps": 1500,
+  "tokens_seen": 12288000,
+  "train_time_s": 1606.3008182048798,
+  "tok_per_s": 7649.8747063656765,
+  "final_val": {
+    "loss": 6.134462488887677,
+    "ppl": 461.49097081534,
+    "accuracy": 0.12601522842639593,
+    "scored_tokens": 23640
+  },
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.16.0+cu132",
+    "python": "3.13.18",
+    "cpu": "x86_64",
+    "threads": 4
+  }
+}

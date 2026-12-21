@@ -37,7 +37,8 @@ class TrainConfig:
     compile: bool = False
     save_checkpoint: bool = True
     # MLM only
-    mask_prob: float = 0.15
+    mask_prob: float = 0.15  # fraction of tokens selected as targets during training
+    eval_mask_prob: float | None = None  # masking rate for evaluation (default: mask_prob)
 
 
 @dataclass

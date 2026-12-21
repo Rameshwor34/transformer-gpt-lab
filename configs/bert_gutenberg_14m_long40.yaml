@@ -1,0 +1,9 @@
+# Same as the 3k run but masking 40% of tokens during training (Wettig et al. 2023,
+# "Should You Mask 15% in Masked Language Modeling?"). Evaluated at 15% like the others,
+# so the numbers are directly comparable.
+base: bert_gutenberg_14m.yaml
+name: bert-14m-gutenberg-3k-mask40
+train:
+  max_steps: 3000
+  mask_prob: 0.40
+  eval_mask_prob: 0.15

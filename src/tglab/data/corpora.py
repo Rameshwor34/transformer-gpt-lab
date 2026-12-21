@@ -169,9 +169,7 @@ def _batches(docs: list[str], n: int) -> Iterator[list[str]]:
         yield docs[i : i + n]
 
 
-def encode_documents(
-    docs: list[str], tok: BPETokenizer, tok_path: Path, workers: int = 1
-) -> np.ndarray:
+def encode_documents(docs: list[str], tok: BPETokenizer, tok_path: Path, workers: int = 1) -> np.ndarray:
     if workers <= 1 or len(docs) < 64:
         ids: list[int] = []
         for d in docs:

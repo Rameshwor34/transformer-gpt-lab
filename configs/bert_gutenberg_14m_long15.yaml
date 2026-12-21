@@ -1,0 +1,5 @@
+# Mini-BERT trained twice as long (3,000 steps) at the standard 15% masking rate.
+base: bert_gutenberg_14m.yaml
+name: bert-14m-gutenberg-3k-mask15
+train:
+  max_steps: 3000
