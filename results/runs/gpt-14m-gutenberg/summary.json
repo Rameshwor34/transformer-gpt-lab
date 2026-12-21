@@ -1,0 +1,27 @@
+{
+  "name": "gpt-14m-gutenberg",
+  "task": "gpt",
+  "diverged": false,
+  "params": {
+    "total": 13865856,
+    "non_embedding": 10621824
+  },
+  "steps": 1500,
+  "tokens_seen": 12288000,
+  "train_time_s": 2182.405916929245,
+  "tok_per_s": 5630.483268341682,
+  "final_val": {
+    "loss": 4.308163142010448,
+    "ppl": 74.3038778394963,
+    "accuracy": 0.2434959349593496,
+    "scored_tokens": 157440,
+    "bits_per_byte": 1.6767752018173736
+  },
+  "hardware": {
+    "device": "cpu",
+    "torch": "2.16.0+cu132",
+    "python": "3.13.18",
+    "cpu": "x86_64",
+    "threads": 4
+  }
+}

@@ -74,7 +74,9 @@ def plot_main(run: Path, out: Path, task: str) -> dict:
     xt, yt = series(rows, "train_loss")
     xv, yv = series(rows, "val_loss")
     xe, ye = series(rows, "train_loss_ema")
-    ax.plot(xe / 1e6, ye, color=SERIES[0], alpha=0.35, linewidth=1.2)
+    ax.plot(
+        xe / 1e6, ye, color=SERIES[0], alpha=0.35, linewidth=1.2, label="train minibatches (EMA, dropout on)"
+    )
     ax.plot(xt / 1e6, yt, color=SERIES[0], label="train (fixed batches)")
     ax.plot(xv / 1e6, yv, color=SERIES[1], label="validation (fixed batches)")
     lo = min(yv.min(), yt.min())

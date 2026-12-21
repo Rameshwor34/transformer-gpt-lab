@@ -34,7 +34,11 @@ addopts = "-q"
 
 [tool.ruff]
 line-length = 110
+src = ["src", "scripts"]
 target-version = "py310"
+
+[tool.ruff.lint.isort]
+known-first-party = ["tglab"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM"]
