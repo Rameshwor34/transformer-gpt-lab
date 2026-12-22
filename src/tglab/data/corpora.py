@@ -130,6 +130,21 @@ def load_shakespeare(raw_dir: Path, val_fraction: float = 0.1) -> Splits:
     return Splits([text[:cut]], [text[cut:]], {"txt": URLS["shakespeare"], "sha256": sha256_file(p)})
 
 
+def load_tinystories_local(path: Path, val_fraction: float = 0.1) -> Splits:
+    """A single local TinyStories file (e.g. TinyStoriesV2-GPT4-valid.txt), split by story.
+
+    Used when the Hugging Face Hub is unreachable: the last ``val_fraction`` of the
+    stories (in file order) is held out, the rest is used for training.
+    """
+    docs = split_eot_documents(Path(path).read_text(encoding="utf-8"))
+    n_val = max(1, int(len(docs) * val_fraction))
+    return Splits(
+        docs[:-n_val],
+        docs[-n_val:],
+        {"file": Path(path).name, "sha256": sha256_file(Path(path)), "val_fraction": str(val_fraction)},
+    )
+
+
 def load_openwebtext(max_docs: int = 100_000, val_fraction: float = 0.01) -> Splits:
     try:
         from datasets import load_dataset  # type: ignore
@@ -192,13 +207,18 @@ def prepare(
     max_train_bytes: int | None = None,
     max_docs: int = 100_000,
     workers: int = 1,
+    local_file: str | Path | None = None,
 ) -> dict:
     """Download ``corpus``, train a BPE tokenizer on its train split, write shards."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     raw = Path(raw_dir)
     t0 = time.time()
-    if corpus == "tinystories":
+    if corpus == "tinystories_local":
+        if local_file is None:
+            raise ValueError("tinystories_local needs local_file")
+        sp = load_tinystories_local(Path(local_file))
+    elif corpus == "tinystories":
         sp = load_tinystories(raw / "tinystories", max_train_bytes)
     elif corpus == "gutenberg":
         sp = load_gutenberg(raw / "gutenberg")

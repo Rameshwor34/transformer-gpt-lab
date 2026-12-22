@@ -75,3 +75,20 @@ def test_config_overrides_and_inheritance(tmp_path):
     assert c.train.lr == pytest.approx(3e-4) and c.model.init == "normal" and c.name == "c"
     with pytest.raises(KeyError):
         load_config(tmp_path / "child.yaml", ["model.nonsense=1"])
+
+
+def test_prepare_tinystories_local_file(tmp_path):
+    import json
+
+    from tglab.data import load_token_data, prepare
+
+    stories = [f"Once upon a time there was a cat named Tom number {i}. Tom liked milk." for i in range(50)]
+    f = tmp_path / "TinyStoriesV2-GPT4-valid.txt"
+    f.write_text("\n<|endoftext|>\n".join(stories) + "\n<|endoftext|>\n", encoding="utf-8")
+    meta = prepare("tinystories_local", tmp_path / "ts", vocab_size=300, local_file=f)
+    assert meta["train"]["documents"] == 45 and meta["val"]["documents"] == 5
+    d = load_token_data(tmp_path / "ts")
+    eot = json.loads((tmp_path / "ts" / "tokenizer.json").read_text())["special_tokens"].index(
+        "<|endoftext|>"
+    )
+    assert (d.val == 256 + (300 - 256 - 3) + eot).sum() == 5  # one end-of-text per held-out story
